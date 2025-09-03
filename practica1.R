@@ -6,9 +6,8 @@ library(lubridate)
 library(tidyr)
 library(hms)
 
-# =========================
+
 # 1) EXTRACT
-# =========================
 in_path <- "C:/Users/guill/OneDrive/Documentos/Python/MineriaDeDatos/Practica 1/Practica1_Cubo_MD/datasets/df_final.csv"
 out_dir  <- "etl_out"
 dir.create(out_dir, showWarnings = FALSE)
@@ -19,9 +18,8 @@ fact_raw <- readr::read_csv(in_path, show_col_types = FALSE)
 # Sanidad
 stopifnot(inherits(fact_raw, c("tbl_df","data.frame")))
 
-# =========================
+
 # 2) TRANSFORM
-# =========================
 fact_raw <- fact_raw %>%
   mutate(
     Date = as.Date(Date),
@@ -108,9 +106,7 @@ val_rows <- nrow(FactSales)
 pct_missing_itemkey <- mean(is.na(FactSales$ItemKey)) * 100
 message(sprintf("Filas en FactSales: %s | %%ItemKey NA: %.2f%%", val_rows, pct_missing_itemkey))
 
-# =========================
 # 3) LOAD
-# =========================
 readr::write_csv(DimItem,   file.path(out_dir, "DimItem.csv"))
 readr::write_csv(DimDate,   file.path(out_dir, "DimDate.csv"))
 readr::write_csv(DimTime,   file.path(out_dir, "DimTime.csv"))
@@ -148,7 +144,7 @@ ventas_mensuales <- FactSales %>%
     .groups  = "drop"
   )
 
-# 3) Ordenar meses en su secuencia natural (ene→dic)
+# 3) Ordenar meses en su secuencia 
 ventas_mensuales <- ventas_mensuales %>%
   arrange(Year, Month) %>%
   mutate(
@@ -174,11 +170,11 @@ library(readr)
 library(dplyr)
 library(plotly)
 
-# --- 1) Cargar hechos y DimDate ---
+# 1) Cargar hechos y DimDate ---
 FactSales <- read_csv("etl_out/FactSales.csv", show_col_types = FALSE)
 DimDate   <- read_csv("etl_out/DimDate.csv",   show_col_types = FALSE)
 
-# --- 2) Agregar por Año-Mes-Producto (Cantidad e Ingreso) ---
+#2) Agregar por Año-Mes-Producto (Cantidad e Ingreso) ---
 vm <- FactSales %>%
   left_join(DimDate %>% select(DateKey, Year, Month, MonthName), by = "DateKey") %>%
   group_by(Year, Month, MonthName, `Item Name`) %>%
@@ -188,7 +184,7 @@ vm <- FactSales %>%
     .groups  = "drop"
   )
 
-# --- 3) (Opcional) quedarnos con los Top-N productos por volumen total ---
+# 3) ( quedarnos con los Top-N productos por volumen total 
 TOP_N <- 15
 top_items <- vm %>%
   group_by(`Item Name`) %>%
@@ -198,16 +194,16 @@ top_items <- vm %>%
 
 vm_top <- vm %>% filter(`Item Name` %in% top_items)
 
-# --- 4) Mapear ejes del "cubo" ---
-# X: años como índices 0..k
+#  Mapear ejes del "cubo" 
+# X: años como índices 
 anios <- sort(unique(vm_top$Year))
 x_map <- setNames(seq_along(anios) - 1, anios)
 
-# Y: productos como índices 0..m
+# Y: productos 
 items <- sort(unique(vm_top$`Item Name`))
 y_map <- setNames(seq_along(items) - 1, items)
 
-# Z: meses 1..12 (también mostramos su nombre)
+# Z: meses 1..12 
 z_vals   <- 1:12
 z_names  <- c("ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic")
 
@@ -215,8 +211,8 @@ vm_top <- vm_top %>%
   mutate(
     x = x_map[as.character(Year)],
     y = y_map[`Item Name`],
-    z = Month,                       # 1..12
-    size_pt = pmax(6, sqrt(TotalQty)), # tamaño proporcional (ajusta si quieres)
+    z = Month,                      
+    size_pt = pmax(6, sqrt(TotalQty)), 
     label = paste0(
       "Prod: ", `Item Name`,
       "<br>Año: ", Year,
@@ -226,7 +222,7 @@ vm_top <- vm_top %>%
     )
   )
 
-# --- 5) "Cubo" 3D (scatter3d) ---
+#  "Cubo" 3D 
 fig <- plot_ly(
   data = vm_top,
   x = ~x, y = ~y, z = ~z,
@@ -235,8 +231,8 @@ fig <- plot_ly(
   text = ~label,
   hoverinfo = "text",
   marker = list(
-    size  = vm_top$size_pt,       # tamaño ~ cantidad
-    color = vm_top$TotalQty,      # color ~ cantidad (puedes cambiar a TotalRev)
+    size  = vm_top$size_pt,       
+    color = vm_top$TotalQty,      
     colorscale = "Viridis",
     opacity = 0.85
   )
